@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>Comparador SUVs Electrificadas Colombia</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --header-h: 62px;
+    }
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      max-width: 100%;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      background-color: #090d16;
+      color: #f8fafc;
+      -webkit-tap-highlight-color: transparent;
+      overflow: hidden;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    select.compact-suv-select {
+      background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2394a3b8' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.7' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+      background-position: right 0.1rem center;
+      background-repeat: no-repeat;
+      background-size: 1em 1em;
+      padding-right: 1.15rem;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    /* Barra superior fija sin cortes laterales */
+    #topBar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      background-color: #090d16;
+      border-bottom: 1px solid #1e293b;
+      padding: 5px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    /* Único contenedor de matriz pegado exactamente debajo del topBar */
+    #matrixScrollContainer {
+      position: fixed;
+      top: var(--header-h);
+      left: 0;
+      right: 0;
+      height: calc(100dvh - var(--header-h));
+      overflow-x: auto;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      background-color: #090d16;
+    }
+
+    .matrix-table {
+      width: max-content;
+      min-width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Columna izquierda de atributos siempre fija a la izquierda */
+    .sticky-attr-col {
+      position: sticky;
+      left: 0;
+      z-index: 20;
+      width: 112px;
+      min-width: 112px;
+      max-width: 112px;
+      background-color: #0b101b;
+    }
+    @media (min-width: 640px) {
+      .sticky-attr-col {
+        width: 136px;
+        min-width: 136px;
+        max-width: 136px;
+      }
+    }
+
+    /* Fila completa de cabeceras de SUVs siempre fija arriba (top: 0) */
+    .sticky-suv-thead th {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background-color: #0d1320;
+      border-bottom: 1px solid #1e293b;
+      border-right: 1px solid #1e293b;
+    }
+
+    /* Esquina superior izquierda fija tanto en vertical (top: 0) como en horizontal (left: 0) */
+    .sticky-suv-thead th.sticky-attr-col {
+      top: 0;
+      left: 0;
+      z-index: 40;
+      background-color: #0a0f1a;
+    }
+
+    /* Ancho compacto de cada columna de SUV */
+    .suv-col-width {
+      width: 168px;
+      min-width: 168px;
+      max-width: 168px;
+    }
+    @media (min-width: 768px) {
+      .suv-col-width {
+        width: 205px;
+        min-width: 205px;
+        max-width: 205px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- BARRA SUPERIOR COMPACTA Y FIJA (z-index: 50) -->
+  <header id="topBar">
+    <!-- Fila 1: Título corto SUVs CO + filtros por sistema + control 5/5 y + SUV -->
+    <div class="w-full flex items-center justify-between gap-1.5 min-w-0">
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar min-w-0 pr-1">
+        <span class="text-xs sm:text-sm font-extrabold text-emerald-400 tracking-tight shrink-0">SUVs CO</span>
+        <div id="systemFilters" class="flex items-center gap-1 shrink-0">
+          <button type="button" data-system="ALL" class="sys-btn px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-500 text-slate-950 transition leading-tight">Todas</button>
+          <button type="button" data-system="REEV" class="sys-btn px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700/80 transition leading-tight">REEV</button>
+          <button type="button" data-system="EV" class="sys-btn px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700/80 transition leading-tight">EV</button>
+          <button type="button" data-system="PHEV" class="sys-btn px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700/80 transition leading-tight">PHEV</button>
+          <button type="button" data-system="HEV" class="sys-btn px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700/80 transition leading-tight">HEV</button>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1 shrink-0">
+        <span id="slotCounterPill" class="text-[11px] font-bold text-slate-300 px-1">5/5</span>
+        <button id="addSuvHeaderBtn" type="button" title="Añadir SUV (máx. 5)"
+          class="px-2 py-0.5 rounded-md text-xs font-bold bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-emerald-400 border border-slate-700 transition leading-tight">
+          + SUV
+        </button>
+      </div>
+    </div>
+
+    <!-- Fila 2: Pestañas de categorías con scroll horizontal limpio -->
+    <div id="categoryTabs" class="w-full flex items-center gap-1 overflow-x-auto no-scrollbar">
+      <button type="button" data-cat="ALL" class="cat-btn px-2 py-0.5 rounded text-xs font-bold bg-slate-700 text-white transition shrink-0 leading-tight">Todas</button>
+      <button type="button" data-cat="motor" class="cat-btn px-2 py-0.5 rounded text-xs font-medium bg-slate-900 text-slate-300 hover:text-white transition shrink-0 leading-tight">Precio y Motor</button>
+      <button type="button" data-cat="bateria" class="cat-btn px-2 py-0.5 rounded text-xs font-medium bg-slate-900 text-slate-300 hover:text-white transition shrink-0 leading-tight">Batería y Carga</button>
+      <button type="button" data-cat="seguridad" class="cat-btn px-2 py-0.5 rounded text-xs font-medium bg-slate-900 text-slate-300 hover:text-white transition shrink-0 leading-tight">Seguridad</button>
+      <button type="button" data-cat="confort" class="cat-btn px-2 py-0.5 rounded text-xs font-medium bg-slate-900 text-slate-300 hover:text-white transition shrink-0 leading-tight">Confort</button>
+      <button type="button" data-cat="mas_claves" class="cat-btn px-2 py-0.5 rounded text-xs font-medium bg-slate-900 text-slate-300 hover:text-white transition shrink-0 leading-tight">Más Claves</button>
+    </div>
+  </header>
+
+  <!-- ÚNICO CONTENEDOR DE MATRIZ CON SCROLL VERTICAL Y HORIZONTAL SIN HUECOS -->
+  <main id="matrixScrollContainer">
+    <table class="matrix-table">
+      <thead id="suvHeadersRow" class="sticky-suv-thead">
+        <!-- Cabeceras ultra-compactas fijas arriba (top: 0) -->
+      </thead>
+      <tbody id="specsMatrixBody" class="divide-y divide-slate-800/80">
+        <!-- Filas de especificaciones comparativas -->
+      </tbody>
+    </table>
+  </main>
+
+  <script>
+    // Datos exactos de los 17 modelos
+    const suvsData = [
+      {
+        id: "deepal-s05-reev",
+        nombre: "Deepal S05 REEV (Referencia)",
+        corto: "Deepal S05 REEV",
+        sistema: "REEV",
+        sistemaBadge: "REEV",
+        sistemaLabel: "Híbrido de Rango Extendido (REEV)",
+        precio: "$109.990.000 (Ref)",
+        precioCompacto: "$109.990.000 Ref",
+        precioNum: 109990000,
+        autonomia: "~200 km eléctrica / +1.000 km total (CLTC)",
+        potencia: "218 hp (Motor eléc.) + Gen 1.5L (Ref)",
+        potenciaNum: 218,
+        torque: "320 Nm (Ref)",
+        torqueNum: 320,
+        traccion: "RWD",
+        bateria: "27.28 kWh LFP (Ref)",
+        carga: "AC 3.5 kW / DC rápida (CCS2) + Gasolina",
+        combustible: "Corriente (Acepta corriente / RON 92+)",
+        repuesto: "Kit de reparación de neumáticos",
+        sensores: "Sensores perimetrales",
+        camaras: "Cámara 540° ultra HD con chasis transparente",
+        puntoCiego: "Sí (BSD, RCTA y asistente de carril)",
+        techo: "Techo panorámico de cristal fijo con cortinilla eléctrica",
+        sillas: "Asientos delanteros ajustables eléctricamente en 6 vías con calefacción y ventilación",
+        alturaCarga: "145 mm (Ref)",
+        alturaSinCarga: "190 mm (Ref)",
+        alturaSinCargaNum: 190,
+        tiempoCarga: "DC 30%-80% en ~20 min / AC 3.5 kW + Gasolina",
+        respuesta: "Instantánea (~100-150 ms) - Tracción 100% eléctrica RWD (sin retardo)",
+        ceroAcien: "~7.9 s",
+        conectividad: "Inalámbrico (AA / CarPlay)",
+        suspensionTrasera: "Independiente Multi-Link",
+        baulCapacidad: "492 L",
+        garantiaCo: "6 años o 150.000 km (Vardí)"
+      },
+      {
+        id: "deepal-s07-max",
+        nombre: "Deepal S07 Max",
+        corto: "Deepal S07 Max",
+        sistema: "REEV",
+        sistemaBadge: "REEV",
+        sistemaLabel: "Híbrido de Rango Extendido (REEV)",
+        precio: "$154.990.000 (▲ +40,9%)",
+        precioCompacto: "$154.990.000 (+40,9%)",
+        precioNum: 154990000,
+        autonomia: "130 km eléctrica (NEDC) / +950 km total",
+        potencia: "234 hp (Motor trasero) (▲ +7,3%)",
+        potenciaNum: 234,
+        torque: "320 Nm (0,0%)",
+        torqueNum: 320,
+        traccion: "RWD",
+        bateria: "31.73 kWh LFP (▲ +16,3%)",
+        carga: "AC 7 kW / DC 40 kW (CCS2)",
+        combustible: "Corriente (Acepta corriente / RON 92+)",
+        repuesto: "Kit de reparación de pinchazos (sin llanta convencional)",
+        sensores: "Sensores delanteros y traseros",
+        camaras: "Cámara 540° con chasis transparente",
+        puntoCiego: "Sí (BSD - Blind Spot Detection, LCA, RCTA)",
+        techo: "Techo panorámico de cristal de 1.9 m² atérmico con cortinilla eléctrica",
+        sillas: "Conductor eléctrico de 6-10 vías con memorias y soporte lumbar; copiloto eléctrico 4 vías",
+        alturaCarga: "140 mm (▼ -3,4%)",
+        alturaSinCarga: "165 mm (▼ -13,2%)",
+        alturaSinCargaNum: 165,
+        tiempoCarga: "DC 30%-80% en 35 min / AC 7kW (7h)",
+        respuesta: "Instantánea (~100-150 ms) - Motor eléctrico directo RWD sin retardo",
+        ceroAcien: "~7.6 s",
+        conectividad: "Inalámbrico (AA / CarPlay)",
+        suspensionTrasera: "Independiente Multi-Link",
+        baulCapacidad: "445 L + frunk",
+        garantiaCo: "6 años o 150.000 km (Vardí)"
+      },
+      {
+        id: "deepal-s07-ultra",
+        nombre: "Deepal S07 Ultra",
+        corto: "Deepal S07 Ultra",
+        sistema: "REEV",
+        sistemaBadge: "REEV",
+        sistemaLabel: "Híbrido de Rango Extendido (REEV)",
+        precio: "$169.990.000 (▲ +54,6%)",
+        precioCompacto: "$169.990.000 (+54,6%)",
+        precioNum: 169990000,
+        autonomia: "200 km eléctrica (CLTC) / +1.100 km total",
+        potencia: "238 hp (Motor trasero) (▲ +9,2%)",
+        potenciaNum: 238,
+        torque: "320 Nm (0,0%)",
+        torqueNum: 320,
+        traccion: "RWD",
+        bateria: "39.05 kWh LFP (▲ +43,1%)",
+        carga: "AC 7 kW / DC 40 kW (CCS2)",
+        combustible: "Corriente (Acepta corriente / RON 92+)",
+        repuesto: "Kit de reparación de pinchazos",
+        sensores: "Sensores ultrasónicos perimetrales",
+        camaras: "Cámara 540° con visión de chasis transparente",
+        puntoCiego: "Sí (BSD avanzado, alerta de cambio de carril asistido y tráfico cruzado)",
+        techo: "Techo panorámico atérmico de 1.9 m² con cortinilla eléctrica",
+        sillas: "Asientos en cuero napa, ajuste eléctrico de 10 vías, memoria, ventilación y calefacción",
+        alturaCarga: "140 mm (▼ -3,4%)",
+        alturaSinCarga: "165 mm (▼ -13,2%)",
+        alturaSinCargaNum: 165,
+        tiempoCarga: "DC 30%-80% en 35 min / AC 7kW (7h)",
+        respuesta: "Instantánea (~100-150 ms) - Motor eléctrico directo RWD sin retardo",
+        ceroAcien: "~7.7 s",
+        conectividad: "Inalámbrico (AA / CarPlay)",
+        suspensionTrasera: "Independiente Multi-Link",
+        baulCapacidad: "445 L + frunk",
+        garantiaCo: "6 años o 150.000 km (Vardí)"
+      },
+      {
+        id: "deepal-s05-ev",
+        nombre: "Deepal S05 EV",
+        corto: "Deepal S05 EV",
+        sistema: "EV",
+        sistemaBadge: "100% EV",
+        sistemaLabel: "100% Eléctrico (EV)",
+        precio: "$119.990.000 (▲ +9,1%)",
+        precioCompacto: "$119.990.000 (+9,1%)",
+        precioNum: 119990000,
+        autonomia: "Hasta 510 km (CLTC)",
+        potencia: "300 hp (▲ +37,6%)",
+        potenciaNum: 300,
+        torque: "320 Nm (0,0%)",
+        torqueNum: 320,
+        traccion: "RWD",
+        bateria: "56.12 kWh LFP (▲ +105,7%)",
+        carga: "AC 7 kW / DC 80 kW (CCS2 / GB/T)",
+        combustible: "N/A (100% Eléctrico)",
+        repuesto: "Kit de reparación de neumáticos",
+        sensores: "Sensores delanteros y traseros",
+        camaras: "Cámara 540° HD con chasis transparente",
+        puntoCiego: "Sí (BSD, LCA y alerta de apertura de puertas)",
+        techo: "Techo panorámico de cristal de 1.9 m² de alta transmitancia",
+        sillas: "Asientos delanteros con regulación eléctrica, ajuste lumbar y ventilación",
+        alturaCarga: "145 mm (0,0%)",
+        alturaSinCarga: "190 mm (0,0%)",
+        alturaSinCargaNum: 190,
+        tiempoCarga: "DC 30%-80% en 30 min (80kW) / AC 7kW",
+        respuesta: "Instantánea (~50-100 ms) - Tracción 100% eléctrica directa (cero lag)",
+        ceroAcien: "~6.2 s",
+        conectividad: "Inalámbrico (AA / CarPlay)",
+        suspensionTrasera: "Independiente Multi-Link",
+        baulCapacidad: "492 L + 159 L frunk",
+        garantiaCo: "6 años o 150.000 km / Bat. 8 años"
+      },
+      {
+        id: "byd-song-plus-dmi",
+        nombre: "BYD Song Plus DM-i",
+        corto: "BYD Song Plus DM-i",
+        sistema: "PHEV",
+        sistemaBadge: "PHEV",
+        sistemaLabel: "Híbrido Enchufable (PHEV)",
+        precio: "$164.990.000 (▲ +50,0%)",
+        precioCompacto: "$164.990.000 (+50,0%)",
+        precioNum: 164990000,
+        autonomia: "100 km eléctrica / Hasta 1.105 km total (NEDC)",
+        potencia: "214 hp combinados (▼ -1,8%)",
+        potenciaNum: 214,
+        torque: "300 Nm (▼ -6,3%)",
+        torqueNum: 300,
+        traccion: "FWD",
+        bateria: "18.3 kWh Blade LFP (▼ -32,9%)",
+        carga: "AC 3.3 kW / 6.6 kW (Tipo 2)",
+        combustible: "Corriente (Acepta corriente / Motor ciclo Atkinson 1.5L)",
+        repuesto: "Kit de reparación de neumáticos",
+        sensores: "Sensores delanteros y traseros",
+        camaras: "Cámara panorámica HD 360°",
+        puntoCiego: "Sí (BSD - Detección de punto ciego)",
+        techo: "Techo corredizo eléctrico panorámico",
+        sillas: "Asientos delanteros con ajuste eléctrico, calefacción y ventilación",
+        alturaCarga: "157 mm (▲ +8,3%)",
+        alturaSinCarga: "180 mm (▼ -5,3%)",
+        alturaSinCargaNum: 180,
+        tiempoCarga: "AC 3.3/6.6kW (~3-6h) + Combustible",
+        respuesta: "Rápida (~150-250 ms) - Eléctrica en ciudad; leve retardo al acoplar motor térmico",
+        ceroAcien: "~8.3 s",
+        conectividad: "Inalámbrico (AA / CarPlay)",
+        suspensionTrasera: "Independiente Multi-Link",
+        baulCapacidad: "574 L",
+        garantiaCo: "6 años o 150.000 km (Motorysa)"
+      },
+      {
+        id: "byd-sealion-7-rwd",
+        nombre: "BYD Sealion 7 RWD Rin 19",
+        corto: "BYD Sealion 7 RWD",
+        sistema: "EV",
+        sistemaBadge: "100% EV",
+        sistemaLabel: "100% Eléctrico (EV)",
+        precio: "$199.990.000 (▲ +81,8%)",
+        precioCompacto: "$199.990.000 (+81,8%)",
+        precioNum: 199990000,
+        autonomia: "Hasta 502 km (WLTP) / 550 km (CLTC)",
+        potencia: "308 hp (Motor trasero) (▲ +41,3%)",
+        potenciaNum: 308,
+        torque: "310 Nm (▼ -3,1%)",
+        torqueNum: 310,
+        traccion: "RWD",
+        bateria: "82.5 kWh Blade LFP (▲ +202,4%)",
+        carga: "AC 7 kW / DC hasta 150 kW (CCS2)",
+        combustible: "N/A (100% Eléctrico)",
+        repuesto: "Kit de reparación de pinchazos",
+        sensores: "Sensores perimetrales ultrasónicos",
+        camaras: "Cámara 360° HD con proyección 3D",
+        puntoCiego: "Sí (BSD, RCTA, DOW - aviso de apertura segura)",
+        techo: "Techo panorámico de cristal atérmico con filtro UV",
+        sillas: "Asientos deportivos eléctricos de 8 vías con ventilación, calefacción y memoria",
+        alturaCarga: "145 mm (0,0%)",
+        alturaSinCarga: "175 mm (▼ -7,9%)",
+        alturaSinCargaNum: 175,
+        tiempoCarga: "DC hasta 150kW (10-80% en 25 min)",
+        respuesta: "Instantánea (<100 ms) - Tracción 100% eléctrica directa RWD (cero lag)",
+        ceroAcien: "6.7 s",
+        conectividad: "Inalámbrico (AA / CarPlay)",
+        suspensionTrasera: "Independiente Multi-Link",
+        baulCapacidad: "520 L + 58 L frunk",
+        garantiaCo: "6 años o 150.000 km / Bat. 8 años"
+      },
+      {
+        id: "byd-sealion-7-awd",
+        nombre: "BYD Sealion 7 AWD Rin 20",
+        corto: "BYD Sealion 7 AWD",
+        sistema: "EV",
+        sistemaBadge: "100% EV",
+        sistemaLabel: "100% Eléctrico (EV)",
+        precio: "$219.990.000 (▲ +100,0%)",
+        precioCompacto: "$219.990.000 (+100,0%)",
+        precioNum: 219990000,
+        autonomia: "Hasta 456 km (WLTP) / 510 km (CLTC)",
+        potencia: "523 hp (Dual Motor AWD) (▲ +139,9%)",
+        potenciaNum: 523,
+        torque: "690 Nm (▲ +115,6%)",
+        torqueNum: 690,
+        traccion: "AWD",
+        bateria: "82.5 kWh Blade LFP (▲ +202,4%)",
+        carga: "AC 7 kW / DC hasta 150 kW (CCS2)",
+        combustible: "N/A (100% Eléctrico)",
+        repuesto: "Kit de reparación de pinchazos",
+        sensores: "Sensores perimetrales ultrasónicos",
+        camaras: "Cámara 360° HD con proyección 3D",
+        puntoCiego: "Sí (BSD, RCTA, DOW - aviso de apertura segura)",
+        techo: "Techo panorámico de cristal atérmico con filtro UV",
+        sillas: "Asientos deportivos eléctricos de 8 vías con ventilación, calefacción y memoria",
+        alturaCarga: "145 mm (0,0%)",
+        alturaSinCarga: "175 mm (▼ -7,9%)",
+        alturaSinCargaNum: 175,
+        tiempoCarga: "DC hasta 150kW (10-80% en 25 min)",
+        respuesta: "Instantánea (<80 ms) - Tracción dual AWD instantánea (cero lag)",
+        ceroAcien: "4.5 s",
+        conectividad: "Inalámbrico (AA / CarPlay)",
+        suspensionTrasera: "Independiente Multi-Link + FSD",
+        baulCapacidad: "520 L + 58 L frunk",
+        garantiaCo: "6 años o 150.000 km / Bat. 8 años"
+      },
+      {
+        id: "byd-yuan-plus",
+        nombre: "BYD Yuan Plus Lux EV",
+        corto: "BYD Yuan Plus EV",
+        sistema: "EV",
+        sistemaBadge: "100% EV",
+        sistemaLabel: "100% Eléctrico (EV)",
+        precio: "$114.000.000 (▲ +3,6%)",
+        precioCompacto: "$114.000.000 (+3,6%)",
+        precioNum: 114000000,
+        autonomia: "Hasta 480 km (NEDC)",
+        potencia: "201 hp (▼ -7,8%)",
+        potenciaNum: 201,
+        torque: "310 Nm (▼ -3,1%)",
+        torqueNum: 310,
+        traccion: "FWD",
+        bateria: "60.48 kWh Blade LFP (▲ +121,7%)",
+        carga: "AC 7 kW / DC 80 kW (CCS1)",
+        combustible: "N/A (100% Eléctrico)",
+        repuesto: "Kit de reparación de neumáticos",
+        sensores: "Sensores delanteros y traseros",
+        camaras: "Cámara 360° HD",
+        puntoCiego: "Sí (BSD - Blind Spot Detection)",
+        techo: "Techo corredizo eléctrico panorámico",
+        sillas: "Silla del conductor y copiloto con regulación eléctrica (versión Lux)",
+        alturaCarga: "150 mm (▲ +3,4%)",
+        alturaSinCarga: "175 mm (▼ -7,9%)",
+        alturaSinCargaNum: 175,
+        tiempoCarga: "DC 30%-80% en 30 min (80kW) / AC 7kW",
+        respuesta: "Instantánea (~100 ms) - Tracción 100% eléctrica directa (cero lag)",
+        ceroAcien: "7.3 s",
+        conectividad: "Inalámbrico (AA / CarPlay)",
+        suspensionTrasera: "Independiente Multi-Link",
+        baulCapacidad: "440 L",
+        garantiaCo: "6 años o 150.000 km / Bat. 8 años"
+      },
+      {
+        id: "toyota-corolla-cross",
+        nombre: "Toyota Corolla Cross Hybrid",
+        corto: "Corolla Cross HEV",
+        sistema: "HEV",
+        sistemaBadge: "HEV",
+        sistemaLabel: "Híbrido Autorrecargable (HEV)",
+        precio: "$135.000.000 (▲ +22,7%)",
+        precioCompacto: "$135.000.000 (+22,7%)",
+        precioNum: 135000000,
+        autonomia: "Autorrecargable (+800 km tanque completo)",
+        potencia: "126 hp combinados (▼ -42,2%)",
+        potenciaNum: 126,
+        torque: "142 Nm (motor térmico) (▼ -55,6%)",
+        torqueNum: 142,
+        traccion: "FWD",
+        bateria: "1.31 kWh Ni-MH (▼ -95,2%)",
+        carga: "Regenerativa (Sin enchufe externo)",
+        combustible: "Corriente (Ciclo Atkinson 1.8L)",
+        repuesto: "Llanta de repuesto temporal / compacta con rin de acero",
+        sensores: "Sensores delanteros y traseros",
+        camaras: "Cámara de reversa dinámica / 360°",
+        puntoCiego: "Sí (BSM en versiones equipadas XEI / SEG)",
+        techo: "Sunroof eléctrico corredizo con apertura inclinable",
+        sillas: "Asiento del conductor con ajuste eléctrico (versión SEG); copiloto manual",
+        alturaCarga: "135 mm (▼ -6,9%)",
+        alturaSinCarga: "161 mm (▼ -15,3%)",
+        alturaSinCargaNum: 161,
+        tiempoCarga: "Autorrecargable (Sin enchufe externo)",
+        respuesta: "Retardo moderado (~400-600 ms) - Transmisión e-CVT y aceleración progresiva",
+        ceroAcien: "~10.8 s",
+        conectividad: "Inalámbrico (AA / CarPlay)",
+        suspensionTrasera: "Barra de torsión (XEI/SEG)",
+        baulCapacidad: "440 L",
+        garantiaCo: "5 años o 120.000 km (Automotores Toyota)"
+      },
+      {
+        id: "chevrolet-captiva-phev",
+        nombre: "Chevrolet Captiva PHEV",
+        corto: "Captiva PHEV",
+        sistema: "PHEV",
+        sistemaBadge: "PHEV",
+        sistemaLabel: "Híbrido Enchufable (PHEV)",
+        precio: "$145.000.000 (▲ +31,8%)",
+        precioCompacto: "$145.000.000 (+31,8%)",
+        precioNum: 145000000,
+        autonomia: "~80 km eléctrica / +850 km total",
+        potencia: "204 hp combinados (▼ -6,4%)",
+        potenciaNum: 204,
+        torque: "250 Nm (▼ -21,9%)",
+        torqueNum: 250,
+        traccion: "FWD",
+        bateria: "18 kWh Ion-Litio (▼ -34,0%)",
+        carga: "AC Enchufable (Tipo 2)",
+        combustible: "Corriente",
+        repuesto: "Llanta de repuesto temporal de uso compacto",
+        sensores: "Sensores delanteros y traseros",
+        camaras: "Cámara 360° HD",
+        puntoCiego: "Sí (Alerta de punto ciego y alerta de tráfico cruzado posterior)",
+        techo: "Sunroof panorámico con apertura eléctrica y parasol",
+        sillas: "Asiento del conductor con ajuste eléctrico de 6 posiciones",
+        alturaCarga: "155 mm (▲ +6,9%)",
+        alturaSinCarga: "185 mm (▼ -2,6%)",
+        alturaSinCargaNum: 185,
+        tiempoCarga: "Carga AC doméstica + Combustible",
+        respuesta: "Retardo leve (~250-350 ms) - Respuesta mixta entre motor eléctrico y térmico",
+        ceroAcien: "~8.9 s",
+        conectividad: "Cable / Inalámbrico según versión",
+        suspensionTrasera: "Independiente Multi-Link",
+        baulCapacidad: "535 L (5 puestos)",
+        garantiaCo: "5 años o 100.000 km (GM Colmotores)"
+      },
+      {
+        id: "chevrolet-captiva-ev",
+        nombre: "Chevrolet Captiva EV",
+        corto: "Captiva EV",
+        sistema: "EV",
+        sistemaBadge: "100% EV",
+        sistemaLabel: "100% Eléctrico (EV)",
+        precio: "$155.000.000 (▲ +40,9%)",
+        precioCompacto: "$155.000.000 (+40,9%)",
+        precioNum: 155000000,
+        autonomia: "Hasta 420 km (NEDC/WLTP)",
+        potencia: "170 hp (▼ -22,0%)",
+        potenciaNum: 170,
+        torque: "250 Nm (▼ -21,9%)",
+        torqueNum: 250,
+        traccion: "FWD",
+        bateria: "~55 kWh LFP (▲ +101,6%)",
+        carga: "AC 7 kW / DC 50 kW (CCS1)",
+        combustible: "N/A (100% Eléctrico)",
+        repuesto: "Kit de reparación de neumáticos",
+        sensores: "Sensores perimetrales",
+        camaras: "Cámara 360° con guías dinámicas",
+        puntoCiego: "Sí (Sistema de detección de punto ciego en espejos laterales)",
+        techo: "Techo panorámico corredizo eléctrico de cristal",
+        sillas: "Sillas delanteras con ajuste eléctrico y soporte ergonómico",
+        alturaCarga: "150 mm (▲ +3,4%)",
+        alturaSinCarga: "185 mm (▼ -2,6%)",
+        alturaSinCargaNum: 185,
+        tiempoCarga: "DC 50kW / AC 7kW",
+        respuesta: "Instantánea (~100-150 ms) - Tracción 100% eléctrica directa (cero lag)",
+        ceroAcien: "~9.2 s",
+        conectividad: "Inalámbrico (AA / CarPlay)",
+        suspensionTrasera: "Independiente Multi-Link",
+        baulCapacidad: "535 L",
+        garantiaCo: "5 años o 100.000 km / Bat. 8 años"
+      },
+      {
+        id: "chery-e05-luxury",
+        nombre: "Chery E05 Luxury",
+        corto: "Chery E05 Luxury",
+        sistema: "EV",
+        sistemaBadge: "100% EV",
+        sistemaLabel: "100% Eléctrico (EV)",
+        precio: "$139.990.000 (▲ +27,3%)",
+        precioCompacto: "$139.990.000 (+27,3%)",
+        precioNum: 139990000,
+        autonomia: "Hasta 500 km (CLTC)",
+        potencia: "204 hp (▼ -6,4%)",
+        potenciaNum: 204,
+        torque: "280 Nm (▼ -12,5%)",
+        torqueNum: 280,
+        traccion: "RWD",
+        bateria: "~60 kWh LFP (▲ +119,9%)",
+        carga: "AC 7 kW / DC 100 kW",
+        combustible: "N/A (100% Eléctrico)",
+        repuesto: "Kit de reparación de pinchazos",
+        sensores: "Sensores perimetrales delanteros/traseros",
+        camaras: "Cámara 360° HD",
+        puntoCiego: "Sí (Monitoreo de punto ciego BSD y alerta de colisión lateral)",
+        techo: "Techo panorámico de cristal atérmico de visión continua",
+        sillas: "Asientos delanteros de confort ergonómico con ajuste eléctrico y calefacción",
+        alturaCarga: "140 mm (▼ -3,4%)",
+        alturaSinCarga: "165 mm (▼ -13,2%)",
+        alturaSinCargaNum: 165,
+        tiempoCarga: "DC 100kW (30-80% en 28 min) / AC 7kW",
+        respuesta: "Instantánea (~100-150 ms) - Tracción 100% eléctrica RWD (cero lag)",
+        ceroAcien: "~7.8 s",
+        conectividad: "Inalámbrico (AA / CarPlay)",
+        suspensionTrasera: "Independiente Multi-Link",
+        baulCapacidad: "470 L",
+        garantiaCo: "7 años / Bat. 8 años (Vardí)"
+      },
+      {
+        id: "mg-s5",
+        nombre: "MG S5",
+        corto: "MG S5 EV",
+        sistema: "EV",
+        sistemaBadge: "100% EV",
+        sistemaLabel: "100% Eléctrico (EV)",
+        precio: "$129.990.000 (▲ +18,2%)",
+        precioCompacto: "$129.990.000 (+18,2%)",
+        precioNum: 129990000,
+        autonomia: "Hasta 515 km (CLTC) / ~430 km (WLTP)",
+        potencia: "170 hp (▼ -22,0%)",
+        potenciaNum: 170,
+        torque: "250 Nm (▼ -21,9%)",
+        torqueNum: 250,
+        traccion: "RWD",
+        bateria: "62.2 kWh LFP (▲ +128,0%)",
+        carga: "AC 7 kW / DC 100 kW",
+        combustible: "N/A (100% Eléctrico)",
+        repuesto: "Kit de reparación de pinchazos",
+        sensores: "Sensores ultrasónicos traseros y delanteros",
+        camaras: "Cámara 360°",
+        puntoCiego: "Sí (Blind Spot Detection con avisos luminosos y auditivos)",
+        techo: "Techo de cristal panorámico fijo con cortina retráctil eléctrica",
+        sillas: "Asiento del conductor con regulación eléctrica de 6 posiciones",
+        alturaCarga: "135 mm (▼ -6,9%)",
+        alturaSinCarga: "160 mm (▼ -15,8%)",
+        alturaSinCargaNum: 160,
+        tiempoCarga: "DC 100kW (10-80% en 40 min) / AC 7kW",
+        respuesta: "Instantánea (~100-150 ms) - Tracción 100% eléctrica RWD (cero lag)",
+        ceroAcien: "~8.0 s",
+        conectividad: "Inalámbrico (AA / CarPlay)",
+        suspensionTrasera: "Independiente Multi-Link",
+        baulCapacidad: "453 L",
+        garantiaCo: "6 años o 120.000 km (Los Coches)"
+      },
+      {
+        id: "mg-zs-ev",
+        nombre: "MG ZS EV",
+        corto: "MG ZS EV",
+        sistema: "EV",
+        sistemaBadge: "100% EV",
+        sistemaLabel: "100% Eléctrico (EV)",
+        precio: "$115.000.000 (▲ +4,6%)",
+        precioCompacto: "$115.000.000 (+4,6%)",
+        precioNum: 115000000,
+        autonomia: "Hasta 440 km (NEDC) / 320 km (WLTP)",
+        potencia: "174 hp (▼ -20,2%)",
+        potenciaNum: 174,
+        torque: "280 Nm (▼ -12,5%)",
+        torqueNum: 280,
+        traccion: "FWD",
+        bateria: "51.1 kWh Ion-Litio (▲ +87,3%)",
+        carga: "AC 7 kW / DC 80 kW (CCS2)",
+        combustible: "N/A (100% Eléctrico)",
+        repuesto: "Llanta de repuesto de uso temporal",
+        sensores: "Sensores de reversa y proximidad",
+        camaras: "Cámara 360°",
+        puntoCiego: "Sí (Blind Spot Detection integrado en retrovisores)",
+        techo: "Techo panorámico corredizo Panoramic sunroof de cristal",
+        sillas: "Asiento del conductor ajustable eléctricamente en 6 direcciones",
+        alturaCarga: "140 mm (▼ -3,4%)",
+        alturaSinCarga: "164 mm (▼ -13,7%)",
+        alturaSinCargaNum: 164,
+        tiempoCarga: "DC 80kW / AC 7kW",
+        respuesta: "Instantánea (~100-150 ms) - Tracción 100% eléctrica FWD (cero lag)",
+        ceroAcien: "~8.5 s",
+        conectividad: "Cable USB (AA / CarPlay)",
+        suspensionTrasera: "Barra de torsión",
+        baulCapacidad: "448 L",
+        garantiaCo: "6 años o 120.000 km (Los Coches)"
+      },
+      {
+        id: "kia-seltos-vibrant",
+        nombre: "Kia Seltos Vibrant HEV",
+        corto: "Seltos Vibrant HEV",
+        sistema: "HEV",
+        sistemaBadge: "HEV",
+        sistemaLabel: "Híbrido Autorrecargable (HEV)",
+        precio: "$119.990.000 (▲ +9,1%)",
+        precioCompacto: "$119.990.000 (+9,1%)",
+        precioNum: 119990000,
+        autonomia: "Autorrecargable (~750 - 850 km tanque 38-47L; consumo 17-22 km/L)",
+        potencia: "155 hp combinados (Motor 1.6L 101 hp + Eléctrico 60 hp) (▼ -28,9%)",
+        potenciaNum: 155,
+        torque: "265 Nm combinados (▼ -17,2%)",
+        torqueNum: 265,
+        traccion: "FWD",
+        bateria: "1.49 kWh Litio-NMC autorrecargable (▼ -94,5%)",
+        carga: "Regenerativa (Sin enchufe externo)",
+        combustible: "Corriente (Motor 1.6L ciclo Atkinson)",
+        repuesto: "Llanta de repuesto de uso temporal",
+        sensores: "Sensores de proximidad delanteros y traseros (PDW)",
+        camaras: "Cámara de reversa dinámica (RVM)",
+        puntoCiego: "No en Vibrant HEV (disponible únicamente en X-Line HEV)",
+        techo: "No (techo rígido en Vibrant HEV)",
+        sillas: "Sillas delanteras con ajuste manual",
+        alturaCarga: "~145 mm (0,0%)",
+        alturaSinCarga: "170 mm (▼ -10,5%)",
+        alturaSinCargaNum: 170,
+        tiempoCarga: "Sistema Híbrido Autorrecargable (Sin enchufe)",
+        respuesta: "Retardo perceptible (~400-500 ms) - Caja DCT de 6 velocidades y acople térmico",
+        ceroAcien: "~9.8 s",
+        conectividad: "Inalámbrico (AA / CarPlay)",
+        suspensionTrasera: "Barra de torsión (CTBA)",
+        baulCapacidad: "433 L",
+        garantiaCo: "7 años o 150.000 km (Metrokia)"
+      },
+      {
+        id: "kia-seltos-zenith",
+        nombre: "Kia Seltos Zenith HEV",
+        corto: "Seltos Zenith HEV",
+        sistema: "HEV",
+        sistemaBadge: "HEV",
+        sistemaLabel: "Híbrido Autorrecargable (HEV)",
+        precio: "$129.990.000 (▲ +18,2%)",
+        precioCompacto: "$129.990.000 (+18,2%)",
+        precioNum: 129990000,
+        autonomia: "Autorrecargable (~750 - 850 km tanque 38-47L; consumo 17-22 km/L)",
+        potencia: "155 hp combinados (Motor 1.6L 101 hp + Eléctrico 60 hp) (▼ -28,9%)",
+        potenciaNum: 155,
+        torque: "265 Nm combinados (▼ -17,2%)",
+        torqueNum: 265,
+        traccion: "FWD",
+        bateria: "1.49 kWh Litio-NMC autorrecargable (▼ -94,5%)",
+        carga: "Regenerativa (Sin enchufe externo)",
+        combustible: "Corriente (Motor 1.6L ciclo Atkinson)",
+        repuesto: "Llanta de repuesto de uso temporal",
+        sensores: "Sensores de proximidad delanteros y traseros (PDW)",
+        camaras: "Cámara de reversa dinámica (RVM)",
+        puntoCiego: "No en Zenith HEV (disponible únicamente en X-Line HEV)",
+        techo: "Techo panorámico One Touch con sistema antiaprisionamiento",
+        sillas: "Asiento del conductor con ajuste eléctrico y soporte lumbar; asiento pasajero manual",
+        alturaCarga: "~145 mm (0,0%)",
+        alturaSinCarga: "170 mm (▼ -10,5%)",
+        alturaSinCargaNum: 170,
+        tiempoCarga: "Sistema Híbrido Autorrecargable (Sin enchufe)",
+        respuesta: "Retardo perceptible (~400-500 ms) - Caja DCT de 6 velocidades y acople térmico",
+        ceroAcien: "~9.8 s",
+        conectividad: "Inalámbrico (AA / CarPlay)",
+        suspensionTrasera: "Barra de torsión (CTBA)",
+        baulCapacidad: "433 L",
+        garantiaCo: "7 años o 150.000 km (Metrokia)"
+      },
+      {
+        id: "kia-seltos-xline",
+        nombre: "Kia Seltos X-Line HEV",
+        corto: "Seltos X-Line HEV",
+        sistema: "HEV",
+        sistemaBadge: "HEV",
+        sistemaLabel: "Híbrido Autorrecargable (HEV)",
+        precio: "$136.990.000 (▲ +24,5%)",
+        precioCompacto: "$136.990.000 (+24,5%)",
+        precioNum: 136990000,
+        autonomia: "Autorrecargable (~750 - 850 km tanque 38-47L; consumo 17-22 km/L)",
+        potencia: "155 hp combinados (Motor 1.6L 101 hp + Eléctrico 60 hp) (▼ -28,9%)",
+        potenciaNum: 155,
+        torque: "265 Nm combinados (▼ -17,2%)",
+        torqueNum: 265,
+        traccion: "FWD",
+        bateria: "1.49 kWh Litio-NMC autorrecargable (▼ -94,5%)",
+        carga: "Regenerativa (Sin enchufe externo)",
+        combustible: "Corriente (Motor 1.6L ciclo Atkinson)",
+        repuesto: "Llanta de repuesto de uso temporal",
+        sensores: "Sensores perimetrales delanteros, traseros y laterales (PDW + PCA)",
+        camaras: "Cámara SVM 360° + Monitor de visión de punto ciego (BVM)",
+        puntoCiego: "Sí (Monitor de punto ciego BVM en clúster + alerta/prevención BCA y RCCA)",
+        techo: "Techo panorámico One Touch con sistema antiaprisionamiento",
+        sillas: "Asiento del conductor con ajuste eléctrico y soporte lumbar; delanteros ventilados y calefactables",
+        alturaCarga: "~145 mm (0,0%)",
+        alturaSinCarga: "170 mm (▼ -10,5%)",
+        alturaSinCargaNum: 170,
+        tiempoCarga: "Sistema Híbrido Autorrecargable (Sin enchufe)",
+        respuesta: "Retardo perceptible (~400-500 ms) - Caja DCT de 6 velocidades y acople térmico",
+        ceroAcien: "~9.8 s",
+        conectividad: "Inalámbrico (AA / CarPlay)",
+        suspensionTrasera: "Barra de torsión (CTBA)",
+        baulCapacidad: "433 L",
+        garantiaCo: "7 años o 150.000 km (Metrokia)"
+      }
+    ];
+
+    const specRows = [
+      { key: "precio", label: "Precio CO", cat: "motor", highlightType: "minPrice" },
+      { key: "sistemaLabel", label: "Sistema", cat: "motor" },
+      { key: "potencia", label: "Potencia", cat: "motor", highlightType: "maxPower" },
+      { key: "torque", label: "Torque", cat: "motor", highlightType: "maxTorque" },
+      { key: "traccion", label: "Tracción", cat: "motor" },
+      { key: "respuesta", label: "Aceleración", cat: "motor" },
+      { key: "autonomia", label: "Autonomía", cat: "bateria" },
+      { key: "bateria", label: "Batería", cat: "bateria" },
+      { key: "carga", label: "Carga", cat: "bateria" },
+      { key: "tiempoCarga", label: "Tiempo Carga", cat: "bateria" },
+      { key: "combustible", label: "Combustible", cat: "bateria" },
+      { key: "repuesto", label: "Repuesto", cat: "seguridad" },
+      { key: "sensores", label: "Sensores", cat: "seguridad" },
+      { key: "camaras", label: "Cámaras", cat: "seguridad" },
+      { key: "puntoCiego", label: "Punto Ciego", cat: "seguridad" },
+      { key: "techo", label: "Techo", cat: "confort" },
+      { key: "sillas", label: "Sillas", cat: "confort" },
+      { key: "alturaCarga", label: "Altura Carga", cat: "mas_claves" },
+      { key: "alturaSinCarga", label: "Altura Libre", cat: "mas_claves", highlightType: "maxHeight" },
+      { key: "ceroAcien", label: "0–100 km/h", cat: "mas_claves" },
+      { key: "conectividad", label: "AA / CarPlay", cat: "mas_claves" },
+      { key: "suspensionTrasera", label: "Susp. Trasera", cat: "mas_claves" },
+      { key: "baulCapacidad", label: "Baúl / Carga", cat: "mas_claves" },
+      { key: "garantiaCo", label: "Garantía CO", cat: "mas_claves" }
+    ];
+
+    const REF_CAR = {
+      precioNum: 109990000,
+      potenciaNum: 218,
+      torqueNum: 320,
+      alturaSinCargaNum: 190
+    };
+
+    function formatMillones(diff) {
+      const m = Math.abs(diff) / 1000000;
+      return `$${m % 1 === 0 ? m.toFixed(0) : m.toFixed(1).replace(".", ",")}M`;
+    }
+
+    // Genera una descripción única y específica para CADA vehículo y CADA atributo
+    function getVehicleTip(key, car) {
+      const val = String(car[key] || "");
+      const valLow = val.toLowerCase();
+
+      switch (key) {
+        case "precio": {
+          if (car.id === "deepal-s05-reev") {
+            return "Base de referencia ($109,99M). Punto de equilibrio entre precio de entrada, RWD y rango extendido sin depender de cargadores.";
+          }
+          const diff = car.precioNum - REF_CAR.precioNum;
+          const signo = diff > 0 ? `+${formatMillones(diff)}` : `-${formatMillones(diff)}`;
+          if (diff <= 15000000) {
+            return `Solo ${signo} frente a la base: salto muy cercano en presupuesto para evaluar su ventaja en motor (${car.potenciaNum} hp) o sistema (${car.sistema}).`;
+          }
+          if (diff <= 35000000) {
+            return `${signo} sobre la referencia. Revisa si su equipamiento o marca compensa la diferencia frente a opciones EV/REEV más económicas.`;
+          }
+          return `${signo} sobre la base. Es un salto fuerte de presupuesto que apunta a segmento superior, mayor batería o más potencia (${car.potenciaNum} hp).`;
+        }
+
+        case "sistemaLabel": {
+          if (car.sistema === "REEV") return "Rango extendido: las ruedas se mueven siempre en eléctrico; el motor a gasolina solo actúa como generador para viajes largos.";
+          if (car.sistema === "EV") return "100% eléctrico: cero gasolina, menor mantenimiento mecánico y entrega instantánea. Ideal si tienes punto de carga habitual.";
+          if (car.sistema === "PHEV") return "Híbrido enchufable: permite rodar en eléctrico en ciudad si lo cargas, con respaldo mecánico a gasolina en carretera.";
+          return "Híbrido autorrecargable: no requiere enchufe ni cargador en casa. Optimiza consumo en tráfico urbano con recarga regenerativa.";
+        }
+
+        case "potencia": {
+          if (car.id === "deepal-s05-reev") return "Referencia con 218 hp eléctricos: empuje sobrado en ciudad y buena respuesta en sobrepasos con pasajeros.";
+          const diff = car.potenciaNum - REF_CAR.potenciaNum;
+          if (diff >= 60) return `Con ${car.potenciaNum} hp (+${diff} hp vs. ref.), es de las más contundentes para adelantamientos rápidos y montaña.`;
+          if (diff > 0) return `${car.potenciaNum} hp (+${diff} hp vs. ref.): margen extra para ascensos largos y sobrepasos en doble vía con cupo lleno.`;
+          if (diff >= -20) return `${car.potenciaNum} hp (${diff} hp vs. ref.): desempeño muy similar a la referencia para uso familiar diario y carretera.`;
+          return `${car.potenciaNum} hp (${diff} hp vs. ref.): enfocada en manejo tranquilo y eficiencia; exige más anticipación en sobrepasos en subida.`;
+        }
+
+        case "torque": {
+          if (car.id === "deepal-s05-reev") return "Referencia de 320 Nm eléctricos instantáneos desde 0 rpm: salidas ágiles en semáforos y pendientes.";
+          const diff = car.torqueNum - REF_CAR.torqueNum;
+          if (diff > 100) return `Brutal empuje de ${car.torqueNum} Nm (+${diff} Nm vs. ref.): aceleración instantánea y recuperación fulminante en cualquier pendiente.`;
+          if (diff === 0) return "Empata los 320 Nm de la referencia: excelente respuesta en salidas desde cero y subidas pronunciadas.";
+          if (diff >= -20) return `${car.torqueNum} Nm (${diff} Nm vs. ref.): par muy cercano al de referencia, ágil para tráfico urbano y cuestas.`;
+          return `${car.torqueNum} Nm (${diff} Nm vs. ref.): entrega más suave y progresiva; prioriza consumo sobre empuje inmediato.`;
+        }
+
+        case "traccion": {
+          if (car.traccion === "AWD") return "Tracción integral (AWD): máximo agarre al acelerar fuerte, en lluvia intensa y en vías destapadas.";
+          if (car.traccion === "RWD") return "Tracción trasera (RWD): mejor reparto de peso y sensación más ágil al salir de curvas o subir con carga.";
+          return "Tracción delantera (FWD): configuración clásica, predecible en piso mojado y enfocada en eficiencia urbana.";
+        }
+
+        case "respuesta": {
+          if (valLow.includes("<80") || valLow.includes("<100")) return "Reacción prácticamente inmediata al pisar el acelerador: cero retardo para incorporaciones y rebases.";
+          if (valLow.includes("instantánea")) return "Respuesta eléctrica directa y lineal sin cambios de marcha ni vacíos al acelerar en tráfico.";
+          if (valLow.includes("leve") || valLow.includes("rápida")) return "Buena agilidad en ciudad en modo eléctrico; ligera demora cuando entra a apoyar el motor a gasolina.";
+          return "Aceleración más progresiva con retardo perceptible típico de cajas e-CVT o DCT en acople híbrido.";
+        }
+
+        case "autonomia": {
+          if (car.sistema === "REEV") return "Rango eléctrico ideal para la semana en ciudad sin gasolina, más respaldo total para viajar sin buscar cargadores.";
+          if (car.sistema === "PHEV") return "Cubre recorridos diarios cortos en modo eléctrico si lo enchufas, manteniendo autonomía larga con gasolina.";
+          if (car.sistema === "HEV") return "Sin ansiedad de enchufe: tanqueas en cualquier estación y recorres trayectos largos con muy bajo consumo.";
+          if (valLow.includes("515") || valLow.includes("510") || valLow.includes("502") || valLow.includes("500")) {
+            return "Alta autonomía 100% eléctrica para moverte varios días en ciudad y planear escapadas intermunicipales.";
+          }
+          return "Autonomía eléctrica sólida para uso urbano y alrededores; en carretera larga requiere planear paradas de carga.";
+        }
+
+        case "bateria": {
+          if (valLow.includes("blade")) return "Batería Blade LFP de BYD: referente en seguridad térmica, durabilidad y resistencia a degradación por ciclos.";
+          if (valLow.includes("lfp")) return "Química LFP: excelente vida útil y tolerancia a cargas frecuentes al 100% con menor riesgo térmico.";
+          if (valLow.includes("ni-mh") || valLow.includes("nmc")) return "Batería compacta autorrecargable pensada para apoyar al motor térmico y bajar consumo en ciudad.";
+          return "Batería Ion-Litio dimensionada para el equilibrio entre peso, espacio interior y rango eléctrico del modelo.";
+        }
+
+        case "carga": {
+          if (valLow.includes("sin enchufe")) return "Cero cables ni instalación eléctrica: se recarga sola al frenar y rodar con el motor a gasolina.";
+          if (valLow.includes("150 kw")) return "Soporta carga ultrarrápida DC (hasta 150 kW) con puerto CCS2 estándar en Colombia para paradas cortas.";
+          if (valLow.includes("100 kw") || valLow.includes("80 kw")) return "Admite carga rápida DC en electrolineras y AC doméstica (7 kW) para amanecer cargado en casa.";
+          if (valLow.includes("ccs2") || valLow.includes("ccs1")) return "Combina carga doméstica en AC y soporte rápido DC en ruta para mayor flexibilidad en Colombia.";
+          return "Pensada principalmente para recarga tranquila en casa o parqueadero durante la noche.";
+        }
+
+        case "tiempoCarga": {
+          if (valLow.includes("sin enchufe")) return "No pierdes tiempo esperando en cargadores: tanqueas en minutos como un carro convencional.";
+          if (valLow.includes("20 min") || valLow.includes("25 min") || valLow.includes("28 min")) {
+            return "Tiempos de parada rápidos en cargadores DC compatibles: ideal para pausas cortas en viajes.";
+          }
+          if (valLow.includes("30 min") || valLow.includes("35 min") || valLow.includes("40 min")) {
+            return "Recarga rápida en ruta en ~30-40 min y carga nocturna cómoda en casa con wallbox de 7 kW.";
+          }
+          return "Orientado a carga nocturna en casa; combina sin estrés con tanqueo de gasolina cuando sales de viaje.";
+        }
+
+        case "combustible": {
+          if (valLow.includes("n/a")) return "Ahorro máximo en combustible: no compras gasolina, solo energía eléctrica a tarifa doméstica o de estación.";
+          return "Aceptar gasolina corriente reduce de forma importante el costo por tanque frente a modelos que exigen extra.";
+        }
+
+        case "repuesto": {
+          if (valLow.includes("llanta de repuesto")) {
+            return "Ventaja en vías con huecos: una llanta temporal te saca del apuro ante cortes laterales donde un kit falla.";
+          }
+          return "Ahorra peso y gana espacio en baúl, pero ante un corte lateral fuerte dependerás de grúa o asistencia.";
+        }
+
+        case "sensores": {
+          if (valLow.includes("laterales")) return "Cobertura perimetral completa (delanteros, traseros y laterales) para parqueaderos y columnas muy estrechas.";
+          if (valLow.includes("perimetrales") || (valLow.includes("delanteros") && valLow.includes("traseros"))) {
+            return "Buena asistencia delantera y trasera para maniobrar con confianza en sótanos apretados.";
+          }
+          return "Asistencia básica trasera de proximidad: útil al dar reversa, aunque exige más cuidado adelante.";
+        }
+
+        case "camaras": {
+          if (valLow.includes("540")) return "Top en maniobras: visión 360° más chasis transparente para ver huecos, andenes y obstáculos debajo del carro.";
+          if (valLow.includes("bvm")) return "Suma visión 360° y cámara de punto ciego en el tablero al poner direccionales: muy útil contra motos.";
+          if (valLow.includes("3d")) return "Cámara 360° HD con proyección 3D de alta claridad para no rayar rines ni esquinas.";
+          if (valLow.includes("360")) return "Visión panorámica 360° que facilita parquear en espacios justos y vigilar andenes altos.";
+          return "Cámara de reversa estándar: cumple al retroceder, pero sin vista aérea de los costados.";
+        }
+
+        case "puntoCiego": {
+          if (valLow.startsWith("no")) return "No incluye alerta de punto ciego en esta versión: conviene revisar espejos con mayor precaución en tráfico denso.";
+          if (valLow.includes("bvm")) return "Incluye monitor de video en el tablero más alerta y prevención activa: excelente protección en autopista y ciudad.";
+          return "Alerta activa de vehículos y motos en ángulos muertos al cambiar de carril o retroceder.";
+        }
+
+        case "techo": {
+          if (valLow.startsWith("no")) return "Techo rígido: menos luminosidad visual, pero mayor aislamiento térmico y menos mantenimiento.";
+          if (valLow.includes("atérmico") || valLow.includes("uv")) return "Techo panorámico con filtro térmico/UV para disfrutar la amplitud sin recalentar la cabina al sol.";
+          return "Aporta sensación de amplitud y buena luz en cabina; verifica siempre usar la cortina en días soleados.";
+        }
+
+        case "sillas": {
+          if (valLow.includes("ventilación") || valLow.includes("ventilados")) {
+            return "Confort superior: ajuste eléctrico más ventilación/calefacción, ideal para climas cálidos y viajes largos.";
+          }
+          if (valLow.includes("manual")) return "Ajuste manual sencillo: cumple en uso diario, pero menos práctico si cambian de conductor con frecuencia.";
+          return "Ajuste eléctrico que facilita encontrar una postura cómoda sin esfuerzo en el día a día.";
+        }
+
+        case "alturaCarga": {
+          const num = parseInt(val.replace(/[^\d]/g, ""), 10) || 145;
+          if (num >= 150) return `${num} mm cargado: buen margen para policías acostados altos y rampas con ocupantes y maletas.`;
+          return `${num} mm cargado: despeje moderado; conviene pasar policías acostados altos con cuidado y poca velocidad.`;
+        }
+
+        case "alturaSinCarga": {
+          if (car.id === "deepal-s05-reev") return "Referencia con 190 mm libres: excelente despeje base para badenes, rampas y vías irregulares en Colombia.";
+          const diff = car.alturaSinCargaNum - REF_CAR.alturaSinCargaNum;
+          if (diff === 0) return "Iguala los 190 mm de la referencia: de los mejores despejes del grupo para vías colombianas.";
+          if (diff >= -10) return `${car.alturaSinCargaNum} mm (${diff} mm vs. ref.): despeje competitivo para uso urbano, rampas y badenes.`;
+          return `${car.alturaSinCargaNum} mm (${diff} mm vs. ref.): perfil más bajo; prioriza estabilidad sobre altura libre al suelo.`;
+        }
+
+        case "ceroAcien": {
+          const sec = parseFloat(val.replace(/[^\d.]/g, "")) || 8.5;
+          if (sec <= 6.7) return `${val}: aceleración muy rápida, con empuje de deportivo para incorporaciones y adelantamientos.`;
+          if (sec <= 8.5) return `${val}: ritmo ágil y solvente para ciudad y sobrepasos en carretera con buena reserva.`;
+          return `${val}: desempeño tranquilo pensado para confort y ahorro de combustible/energía.`;
+        }
+
+        case "conectividad": {
+          if (valLow.includes("inalámbrico") && !valLow.includes("cable")) {
+            return "Apple CarPlay y Android Auto inalámbricos: usas Waze y música al subirte sin conectar cables.";
+          }
+          if (valLow.includes("cable") && valLow.includes("inalámbrico")) {
+            return "Depende de la versión equipada; confirma si la unidad que cotizas trae conexión inalámbrica.";
+          }
+          return "Requiere cable USB para Waze/Maps, lo cual también mantiene cargado el celular en viajes.";
+        }
+
+        case "suspensionTrasera": {
+          if (valLow.includes("fsd")) return "Multi-Link con amortiguación adaptativa FSD: máximo confort y estabilidad en curva y baches.";
+          if (valLow.includes("multi-link")) return "Independiente Multi-Link: absorbe mejor los huecos y da mayor aplomo atrás que un eje rígido.";
+          return "Barra de torsión: simple, confiable y económica de mantener, aunque algo más seca en baches fuertes.";
+        }
+
+        case "baulCapacidad": {
+          if (valLow.includes("frunk")) return "Suma espacio trasero más maletero delantero (frunk): ideal para guardar cables, cargadores o bolsos extra.";
+          const lit = parseInt(val.replace(/[^\d]/g, ""), 10) || 450;
+          if (lit >= 520) return `Baúl muy amplio (${lit} L): cómodo para coche de bebé, mercado grande o maletas de viaje familiar.`;
+          return `Capacidad práctica de ${lit} L: suficiente para uso diario y escapadas de fin de semana.`;
+        }
+
+        case "garantiaCo": {
+          if (valLow.includes("7 años")) return "Cobertura destacada de 7 años en Colombia, respaldada por red de servicio establecida.";
+          if (valLow.includes("6 años")) return "Buena garantía de 6 años (y hasta 8 en batería en EV), alineada con el estándar del segmento.";
+          return "Garantía de 5 años con amplio respaldo nacional de repuestos y talleres autorizados.";
+        }
+
+        default:
+          return `Especificación de ${car.corto}: ${val}`;
+      }
+    }
+
+    const MAX_SLOTS = 5;
+    const MIN_SLOTS = 1;
+
+    const slotAccents = [
+      { borderTop: "border-t-2 border-t-emerald-400" },
+      { borderTop: "border-t-2 border-t-sky-400" },
+      { borderTop: "border-t-2 border-t-amber-400" },
+      { borderTop: "border-t-2 border-t-purple-400" },
+      { borderTop: "border-t-2 border-t-rose-400" }
+    ];
+
+    let state = {
+      systemFilter: "ALL",
+      categoryFilter: "ALL",
+      activeExplanationKey: null,
+      selectedIds: [
+        "deepal-s05-reev",
+        "kia-seltos-xline",
+        "byd-sealion-7-rwd",
+        "deepal-s05-ev",
+        "byd-song-plus-dmi"
+      ],
+      activeCount: 5
+    };
+
+    function syncHeaderHeight() {
+      const topBar = document.getElementById("topBar");
+      if (!topBar) return;
+      const h = Math.ceil(topBar.getBoundingClientRect().height);
+      document.documentElement.style.setProperty("--header-h", `${h}px`);
+    }
+
+    function getSystemBadgeStyle(sys) {
+      switch (sys) {
+        case "REEV": return "bg-emerald-500/20 text-emerald-300 border border-emerald-500/35";
+        case "EV": return "bg-sky-500/20 text-sky-300 border border-sky-500/35";
+        case "PHEV": return "bg-purple-500/20 text-purple-300 border border-purple-500/35";
+        case "HEV": return "bg-amber-500/20 text-amber-300 border border-amber-500/35";
+        default: return "bg-slate-700 text-slate-200";
+      }
+    }
+
+    function updateControlsUI() {
+      const addBtn = document.getElementById("addSuvHeaderBtn");
+      const pill = document.getElementById("slotCounterPill");
+      if (addBtn) addBtn.disabled = state.activeCount >= MAX_SLOTS;
+      if (pill) pill.textContent = `${state.activeCount}/${MAX_SLOTS}`;
+    }
+
+    function getWinnerIds(row, cars) {
+      if (!row.highlightType || cars.length < 2) return [];
+      if (row.highlightType === "minPrice") {
+        const minVal = Math.min(...cars.map(c => c.precioNum));
+        const maxVal = Math.max(...cars.map(c => c.precioNum));
+        return minVal === maxVal ? [] : cars.filter(c => c.precioNum === minVal).map(c => c.id);
+      }
+      if (row.highlightType === "maxPower") {
+        const maxVal = Math.max(...cars.map(c => c.potenciaNum));
+        const minVal = Math.min(...cars.map(c => c.potenciaNum));
+        return minVal === maxVal ? [] : cars.filter(c => c.potenciaNum === maxVal).map(c => c.id);
+      }
+      if (row.highlightType === "maxTorque") {
+        const maxVal = Math.max(...cars.map(c => c.torqueNum));
+        const minVal = Math.min(...cars.map(c => c.torqueNum));
+        return minVal === maxVal ? [] : cars.filter(c => c.torqueNum === maxVal).map(c => c.id);
+      }
+      if (row.highlightType === "maxHeight") {
+        const maxVal = Math.max(...cars.map(c => c.alturaSinCargaNum));
+        const minVal = Math.min(...cars.map(c => c.alturaSinCargaNum));
+        return minVal === maxVal ? [] : cars.filter(c => c.alturaSinCargaNum === maxVal).map(c => c.id);
+      }
+      return [];
+    }
+
+    function renderMatrix() {
+      const thead = document.getElementById("suvHeadersRow");
+      const tbody = document.getElementById("specsMatrixBody");
+      if (!thead || !tbody) return;
+
+      updateControlsUI();
+
+      const activeCars = [];
+      for (let i = 0; i < state.activeCount; i++) {
+        const id = state.selectedIds[i] || suvsData[i % suvsData.length].id;
+        activeCars.push(suvsData.find(s => s.id === id) || suvsData[0]);
+      }
+
+      const filteredPool = state.systemFilter === "ALL"
+        ? suvsData
+        : suvsData.filter(s => s.sistema === state.systemFilter);
+
+      // 1. CABECERAS ULTRA-COMPACTAS
+      const suvThsHtml = activeCars.map((car, idx) => {
+        const accent = slotAccents[idx] || slotAccents[0];
+        let optionsList = filteredPool.length > 0 ? [...filteredPool] : [...suvsData];
+        if (!optionsList.some(s => s.id === car.id)) {
+          optionsList.unshift(car);
+        }
+
+        const optionsHtml = optionsList.map(s =>
+          `<option value="${s.id}" ${s.id === car.id ? "selected" : ""}>${s.corto}</option>`
+        ).join("");
+
+        const isRef = car.precioCompacto.includes("Ref");
+
+        return `
+          <th scope="col" class="suv-col-width ${accent.borderTop} px-2 py-1 text-left align-top">
+            <div class="flex items-center justify-between gap-1 leading-none mb-0.5">
+              <span class="text-[10px] font-extrabold px-1.5 py-[1px] rounded ${getSystemBadgeStyle(car.sistema)}">${car.sistemaBadge}</span>
+              ${state.activeCount > MIN_SLOTS
+                ? `<button type="button" data-remove-idx="${idx}" title="Quitar columna" class="remove-col-btn w-4 h-4 rounded flex items-center justify-center text-xs font-bold text-slate-400 hover:text-rose-400 hover:bg-slate-800 leading-none">×</button>`
+                : `<span class="text-[10px] text-slate-500 font-semibold">#${idx + 1}</span>`
+              }
+            </div>
+            <select data-slot-idx="${idx}" aria-label="Seleccionar SUV ${idx + 1}"
+              class="compact-suv-select w-full bg-transparent text-[14px] font-extrabold text-white focus:outline-none focus:bg-slate-900 rounded truncate leading-tight">
+              ${optionsHtml}
+            </select>
+            <div class="text-[12px] font-bold ${isRef ? "text-emerald-400" : "text-amber-300"} truncate leading-tight mt-0.5">${car.precioCompacto}</div>
+          </th>
+        `;
+      }).join("");
+
+      thead.innerHTML = `
+        <tr>
+          <th scope="col" class="sticky-attr-col px-2 py-1 text-left align-middle">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-300 leading-tight">ATRIBUTO</div>
+            <div class="text-[11px] text-emerald-400 font-semibold leading-tight mt-0.5">Toca fila = tip</div>
+          </th>
+          ${suvThsHtml}
+        </tr>
+      `;
+
+      // 2. FILAS CON EXPLICACIÓN PERSONALIZADA POR VEHÍCULO
+      const visibleRows = state.categoryFilter === "ALL"
+        ? specRows
+        : specRows.filter(r => r.cat === state.categoryFilter);
+
+      tbody.innerHTML = visibleRows.map(row => {
+        const winners = getWinnerIds(row, activeCars);
+        const isExpanded = state.activeExplanationKey === row.key;
+
+        const cellsHtml = activeCars.map(car => {
+          const isWinner = winners.includes(car.id);
+          const val = car[row.key];
+
+          let valHtml = `<div class="text-[14px] leading-snug break-words ${isWinner ? "text-emerald-300 font-bold" : "text-slate-100 font-medium"}">${val}</div>`;
+
+          if (row.key === "precio") {
+            const parts = val.split(" (");
+            valHtml = `
+              <div class="text-[14px] font-extrabold leading-tight ${isWinner ? "text-emerald-400" : "text-white"}">${parts[0]}</div>
+              ${parts[1] ? `<div class="text-[12px] font-semibold text-amber-300/90 leading-tight mt-0.5">(${parts[1]}</div>` : ""}
+            `;
+          }
+
+          const syncedTipHtml = isExpanded
+            ? `<div class="mt-1.5 p-2 rounded-lg bg-emerald-950/65 border border-emerald-500/40 text-[13px] text-emerald-100 leading-snug break-words shadow-inner">${getVehicleTip(row.key, car)}</div>`
+            : "";
+
+          return `
+            <td class="suv-col-width px-2 py-2 border-r border-slate-800/80 align-top ${isExpanded ? "bg-slate-800/40" : ""}">
+              ${valHtml}
+              ${syncedTipHtml}
+            </td>
+          `;
+        }).join("");
+
+        return `
+          <tr data-spec-key="${row.key}"
+            class="spec-matrix-row cursor-pointer transition ${isExpanded ? "bg-slate-800/75" : "bg-[#090d16] hover:bg-slate-900/90"}">
+            <th scope="row"
+              class="sticky-attr-col px-2 py-2 border-r border-slate-800 text-left align-top ${isExpanded ? "bg-[#131c2e]" : "bg-[#0b101b]"}">
+              <div class="flex items-start justify-between gap-1">
+                <span class="text-[13px] font-bold leading-snug ${isExpanded ? "text-emerald-300" : "text-slate-300"}">${row.label}</span>
+                <span class="text-[11px] font-extrabold px-1 rounded ${isExpanded ? "bg-emerald-500/20 text-emerald-300" : "text-slate-500"} shrink-0">${isExpanded ? "−" : "+"}</span>
+              </div>
+            </th>
+            ${cellsHtml}
+          </tr>
+        `;
+      }).join("");
+
+      thead.querySelectorAll(".compact-suv-select").forEach(sel => {
+        sel.addEventListener("change", (e) => {
+          const idx = Number(e.target.dataset.slotIdx);
+          state.selectedIds[idx] = e.target.value;
+          renderMatrix();
+        });
+      });
+
+      thead.querySelectorAll(".remove-col-btn").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const idx = Number(btn.dataset.removeIdx);
+          if (state.activeCount > MIN_SLOTS) {
+            state.selectedIds.splice(idx, 1);
+            const fallback = suvsData.find(s => !state.selectedIds.includes(s.id)) || suvsData[0];
+            state.selectedIds.push(fallback.id);
+            state.activeCount -= 1;
+            renderMatrix();
+          }
+        });
+      });
+
+      tbody.querySelectorAll(".spec-matrix-row").forEach(tr => {
+        tr.addEventListener("click", () => {
+          const key = tr.dataset.specKey;
+          state.activeExplanationKey = state.activeExplanationKey === key ? null : key;
+          renderMatrix();
+        });
+      });
+
+      syncHeaderHeight();
+    }
+
+    function initApp() {
+      const topBar = document.getElementById("topBar");
+      if (topBar && "ResizeObserver" in window) {
+        const ro = new ResizeObserver(() => syncHeaderHeight());
+        ro.observe(topBar);
+      }
+      window.addEventListener("resize", syncHeaderHeight);
+      window.addEventListener("orientationchange", syncHeaderHeight);
+
+      const addBtn = document.getElementById("addSuvHeaderBtn");
+      if (addBtn) {
+        addBtn.addEventListener("click", () => {
+          if (state.activeCount < MAX_SLOTS) {
+            state.activeCount += 1;
+            renderMatrix();
+          }
+        });
+      }
+
+      document.querySelectorAll(".sys-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.systemFilter = btn.dataset.system;
+          document.querySelectorAll(".sys-btn").forEach(b => {
+            b.className = "sys-btn px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700/80 transition shrink-0 leading-tight";
+          });
+          btn.className = "sys-btn px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-500 text-slate-950 transition shrink-0 leading-tight";
+          renderMatrix();
+        });
+      });
+
+      document.querySelectorAll(".cat-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.categoryFilter = btn.dataset.cat;
+          document.querySelectorAll(".cat-btn").forEach(b => {
+            b.className = "cat-btn px-2 py-0.5 rounded text-xs font-medium bg-slate-900 text-slate-300 hover:text-white transition shrink-0 leading-tight";
+          });
+          btn.className = "cat-btn px-2 py-0.5 rounded text-xs font-bold bg-slate-700 text-white transition shrink-0 leading-tight";
+          renderMatrix();
+        });
+      });
+
+      syncHeaderHeight();
+      renderMatrix();
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
